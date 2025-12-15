@@ -364,6 +364,57 @@ func TestIsFullyPrioritizedWithComplexHierarchy(t *testing.T) {
 	}
 }
 
+func TestGetTopPrioritizedTaskWithSingleTask(t *testing.T) {
+	tasks := CreateTestTasks(1)
+
+	top := getTopPrioritizedTask(tasks)
+	if top == nil {
+		t.Fatal("Expected a top prioritized task, got nil")
+	}
+	if top.ID != tasks[0].ID {
+		t.Errorf("Expected top task %s, got %s", tasks[0].ID, top.ID)
+	}
+}
+
+func TestGetTopPrioritizedTaskWithNoFullyPrioritizedTasks(t *testing.T) {
+	tasks := CreateTestTasks(2)
+
+	top := getTopPrioritizedTask(tasks)
+	if top != nil {
+		t.Errorf("Expected nil top task, got %s", top.ID)
+	}
+}
+
+func TestGetTopPrioritizedTaskReturnsHighestPriorityTask(t *testing.T) {
+	// Create a fully prioritized chain: A -> B -> C
+	tasks := []task{
+		CreateTestTask("a", "Task A", ""),
+		CreateTestTask("b", "Task B", "a"),
+		CreateTestTask("c", "Task C", "b"),
+	}
+
+	top := getTopPrioritizedTask(tasks)
+	if top == nil {
+		t.Fatal("Expected a top prioritized task, got nil")
+	}
+	if top.ID != "a" {
+		t.Errorf("Expected top task a, got %s", top.ID)
+	}
+}
+
+func TestGetTopPrioritizedTaskIgnoresCompletedAndCanceled(t *testing.T) {
+	completed := CreateTestTask("a", "Task A", "")
+	completed.Status = StatusCompleted
+	canceled := CreateTestTask("b", "Task B", "")
+	canceled.Status = StatusCanceled
+	tasks := []task{completed, canceled}
+
+	top := getTopPrioritizedTask(tasks)
+	if top != nil {
+		t.Errorf("Expected nil top task, got %s", top.ID)
+	}
+}
+
 func TestTaskLevelCalculationWithMissingParent(t *testing.T) {
 	testTask := CreateTestTask("a", "Task A", "missing")
 	tasks := []task{testTask}
@@ -1960,5 +2011,35 @@ func TestSyncTasksHandlesMixedCompletedAndDeletedParents(t *testing.T) {
 
 	if deletedParentTask != nil {
 		t.Error("Deleted parent task should not exist in results")
+	}
+}
+
+// TestIsFullyPrioritizedWithStaleParentReference tests the panic scenario
+// where a stale task object has a parent reference that points to a
+// completed task in the new task list.
+func TestIsFullyPrioritizedWithStaleParentReference(t *testing.T) {
+	// Setup: Create parent and child tasks
+	parentID := "parent-123"
+	childID := "child-456"
+
+	// Simulate the "old" task object that the model holds
+	oldChild := task{
+		ID:       childID,
+		Name:     "Child Task",
+		Status:   "open",
+		ParentID: &parentID,
+	}
+
+	// Simulate the "new" task list after parent is completed
+	newTasks := []task{
+		{ID: parentID, Name: "Parent Task", Status: "completed"},
+		{ID: childID, Name: "Child Task", Status: "open", ParentID: nil}, // Reparented to nil
+	}
+
+	// Call isFullyPrioritized on the old child with new task list
+	// This should not panic, but return false
+	result := oldChild.isFullyPrioritized(newTasks)
+	if result {
+		t.Error("Task with stale parent reference should not be fully prioritized")
 	}
 }

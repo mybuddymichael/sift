@@ -248,6 +248,11 @@ func (t task) isFullyPrioritized(tasks []task) bool {
 	// If this task is the only task in the level, and if every level above it is
 	// the only task in its level, then this task if fully prioritized.
 
+	if thisLevel < 0 || thisLevel >= len(tasksByLevel) {
+		// Task level invalid (completed/canceled, or stale parent reference)
+		return false
+	}
+
 	// If the tasks has siblings, then it is not fully prioritized.
 	if len(tasksByLevel[thisLevel]) != 1 {
 		return false
@@ -263,4 +268,26 @@ func (t task) isFullyPrioritized(tasks []task) bool {
 	// If we get here, we've checked all the levels above this one. There are
 	// no levels above this one with more than one task.
 	return true
+}
+
+// Returns the highest-priority fully prioritized task, or nil if none exists.
+func getTopPrioritizedTask(tasks []task) *task {
+	var topTask *task
+	topLevel := -1
+
+	for i := range tasks {
+		if !tasks[i].isFullyPrioritized(tasks) {
+			continue
+		}
+		level := tasks[i].getLevel(tasks)
+		if level < 0 {
+			continue
+		}
+		if topTask == nil || level < topLevel {
+			topTask = &tasks[i]
+			topLevel = level
+		}
+	}
+
+	return topTask
 }

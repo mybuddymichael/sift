@@ -16,6 +16,9 @@ Prioritize your tasks from Things.app, in the terminal.
 ### Options
 
 - `--refresh-interval <seconds>`: Set the refresh interval for getting updates from Things.app (default: 3 seconds)
+- `--top`: Print only the top fully prioritized task name and exit without opening the TUI.
+  - If a top item exists, output is the task name followed by a newline.
+  - If no top item exists, output is empty.
 
 ## How it works
 
