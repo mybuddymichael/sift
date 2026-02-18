@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-02-18
+
+### Features
+- Add '--top' flag to print the highest prioritized task
+
 ## [0.3.0] - 2025-08-01
 
 ### Features
@@ -76,6 +81,7 @@
 - First release!
 - Prioritize your Things tasks in the terminal.
 
+[0.4.0]: https://github.com/mybuddymichael/sift/compare/v0.3.0..v0.4.0
 [0.3.0]: https://github.com/mybuddymichael/sift/compare/v0.2.1..v0.3.0
 [0.2.1]: https://github.com/mybuddymichael/sift/compare/v0.2.0..v0.2.1
 [0.2.0]: https://github.com/mybuddymichael/sift/compare/v0.1.4..v0.2.0
